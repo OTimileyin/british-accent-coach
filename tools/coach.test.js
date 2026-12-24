@@ -5,4 +5,6 @@ const A=Coach.analyse(Float32Array.from(b),sr),m=A.S[A.S.length>>1];console.log(
 assert(Math.abs(m.f0-120)<4);[700,1100,2500].forEach((f,i)=>assert(Math.abs(m.F[i].f-f)<90,"F"+(i+1)));// A pitch glide must be read as a rise, and its mirror as a fall.
 for(const up of [1,-1]){let ph=0;const x=Float32Array.from({length:sr},(_,i)=>{const f=150*2**(up*(i/sr-.5)*.8);ph+=f/sr;let v=0;for(let h=1;h<12;h++)v+=Math.sin(2*Math.PI*ph*h)/h;return v*.3});
  const e=Coach.ending(Coach.analyse(x,sr));console.log("ending",e.toFixed(1));assert(up*e>1)}
+// The spectrum must peak where a pure tone is.
+{const x=Float32Array.from({length:4096},(_,i)=>Math.sin(2*Math.PI*1500*i/Coach.SR)),m=Coach.mel(x,2048),i=m.indexOf(Math.max(...m));console.log("mel band",i);assert(i>=11&&i<=13)}
 assert.equal(Coach.judge("r","car",null).score,null);console.log("ok");

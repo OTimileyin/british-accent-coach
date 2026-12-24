@@ -22,6 +22,15 @@ function formants(fr,order){
 function pitch(x,c){const L=Math.round(SR*.02);let best=0,lag=0;if(c-2*L<0||c+3*L>x.length)return 0;let e0=0;for(let i=-L;i<L;i++)e0+=x[c+i]**2;
   for(let t=Math.floor(SR/420);t<=Math.floor(SR/70);t++){let s=0,e=0;for(let i=-L;i<L;i++){const y=x[c+i+t]||0;s+=x[c+i]*y;e+=y*y}const r=s/Math.sqrt(e0*e+1e-12);if(r>best+.02){best=r;lag=t}}
   return best>.6?SR/lag:0}
+// 24 mel bands of a 46 ms window centred on sample c, in dB, with the average removed.
+const BANDS=(()=>{const m=f=>1127*Math.log(1+f/700),h=x=>700*(Math.exp(x/1127)-1),a=m(150),b=m(5000);return Array.from({length:26},(_,i)=>h(a+(b-a)*i/25))})();
+function mel(x,c){const n=512,re=new Float64Array(n),im=new Float64Array(n);for(let i=0;i<n;i++)re[i]=(x[c-256+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/n));
+  for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j)[re[i],re[j]]=[re[j],re[i]]}
+  for(let l=2;l<=n;l<<=1){const g=-2*Math.PI/l;for(let i=0;i<n;i+=l)for(let k=0;k<l/2;k++){const u=Math.cos(g*k),w=Math.sin(g*k),p=i+k,q=p+l/2,a=re[q]*u-im[q]*w,b=re[q]*w+im[q]*u;re[q]=re[p]-a;im[q]=im[p]-b;re[p]+=a;im[p]+=b}}
+  const o=[];for(let b=1;b<=24;b++){let s=0,t=0;for(let k=1;k<256;k++){const f=k*SR/n,w=Math.min((f-BANDS[b-1])/(BANDS[b]-BANDS[b-1]),(BANDS[b+1]-f)/(BANDS[b+1]-BANDS[b]));if(w>0){s+=w*(re[k]**2+im[k]**2);t+=w}}o.push(10*Math.log10(s/(t||1)+1e-9))}
+  const m=o.reduce((a,b)=>a+b)/24;return o.map(v=>v-m)}
+// The vowel: the voiced frames near full loudness. Returns the spectrum at n even points through it.
+function vowel(A,n=6){const V=A.S.filter(s=>s.v&&s.db>A.peak-14);if(V.length<8)return null;return Array.from({length:n},(_,i)=>mel(A.x,V[Math.round((V.length-1)*(i+.5)/n)].c))}
 const med=a=>{const b=a.filter(v=>v!=null&&!isNaN(v)).sort((x,y)=>x-y);return b.length?b[b.length>>1]:NaN};
 function analyse(raw,sr){
   const x=resample(raw,sr);let mx=1e-9;for(const v of x)mx=Math.max(mx,Math.abs(v));for(let i=0;i<x.length;i++)x[i]*=.9/mx;
@@ -33,7 +42,7 @@ function analyse(raw,sr){
   const th=Math.max(peak-32,Math.min(floor+6,peak-12));let a=F.findIndex(f=>f.db>th),b=F.length-1;while(b>a&&F[b].db<=th)b--;
   const S=F.slice(a,b+1);S.forEach(f=>{f.f0=f.db>peak-30?pitch(x,f.c):0;f.v=f.f0>0});
   S.forEach(f=>{if(f.v&&f.db>peak-22){f.F=formants(x.subarray(f.c-(N>>1),f.c+(N>>1)),12)}});
-  return{S,peak,floor,dur:S.length*.005,snr:peak-floor}}
+  return{S,x,peak,floor,dur:S.length*.005,snr:peak-floor}}
 // Pitch in semitones around the speaker's own middle, at n even points. null where there is no voice.
 function tune(A,n=120){if(!A)return[];const v=A.S.map(s=>s.f0>0?s.f0:null),m=med(v);if(!m)return[];
   const a=v.findIndex(x=>x),b=v.length-1-[...v].reverse().findIndex(x=>x),st=v.map(x=>x?12*Math.log2(x/m):null);
@@ -49,5 +58,5 @@ function tuneText(ref,me){const r=ending(ref),m=ending(me);if(m==null)return 'I 
 const CHECKS={};
 function judge(type,w,A){if(!A||A.snr<12)return{score:null,text:'That was too quiet or too noisy to measure. Try again closer to the microphone.'};
   const c=CHECKS[type];return c?c(A,w):{score:null,text:'Press Compare the two, and listen for the sound in the tip above.'}}
-root.Coach={analyse,med,SR,tune,ending,tuneText,judge};
+root.Coach={analyse,mel,vowel,med,SR,tune,ending,tuneText,judge};
 })(typeof window=='undefined'?globalThis:window);
