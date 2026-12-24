@@ -14,6 +14,10 @@ const T={".html":"text/html",".js":"text/javascript",".mp3":"audio/mpeg",".png":
   await pg.click("#rec");await pg.waitForFunction(()=>!document.getElementById("both").disabled,null,{timeout:15000});console.log("offline: recording stops by itself:",await pg.textContent("#msg"));
   await pg.screenshot({path:"word.png",fullPage:false});
   for(let i=0;i<8;i++)await pg.click("#skip");await pg.click("#rec");await pg.waitForFunction(()=>!document.getElementById("tune").hidden,null,{timeout:20000});console.log("offline: tune:",await pg.textContent("#msg"));
+  await pg.click('#list button[data-i="3"]');assert.equal(await pg.textContent("#name"),"Crisp T");await pg.click("#rec");await pg.waitForFunction(()=>!document.getElementById("gauge").hidden,null,{timeout:15000});
+  const t=await pg.textContent("#msg");console.log("offline: T check on a British water:",t);assert.match(t,/was crisp/);await pg.screenshot({path:"word.png"});
+  await pg.click('#list button[data-i="1"]');await pg.click("#calgo");for(let i=1;i<=4;i++){assert.match(await pg.textContent("#calmsg"),new RegExp("Word "+i));await pg.click("#calgo");await pg.waitForFunction(n=>!document.querySelector("#calgo.live")&&(n==4?/alike/:/Got it/).test(document.getElementById("msg").textContent),i,{timeout:15000});await pg.evaluate(()=>document.getElementById("msg").textContent="")}
+  console.log("offline: voice setup refuses four identical words");
   assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"page is wider than the phone");
   await pg.click("#got");await pg.reload();assert.match(await pg.textContent("#today"),/1 practised/);console.log("offline: progress kept");
   assert.deepEqual(errs,[]);await b.close();console.log("ok");

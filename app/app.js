@@ -31,10 +31,10 @@ function draw(){
   $('pos').textContent=`${S.s+1} of ${all.length}`;
   $('today').textContent=S.day==today()&&S.n?`${S.n} practised today`:'Nothing practised yet today';
   $('list').innerHTML=L.map((q,i)=>{const n=items(i).length,d=(S.done[i]||[]).length;return `<button data-i="${i}" aria-current="${i==S.l}"><span>${q[0]}</span><span class="bar" role="img" aria-label="${d} of ${n} done"><i style="width:${100*d/n}%"></i></span></button>`}).join('');
-  $('gauge').hidden=$('tune').hidden=true;
+  $('gauge').hidden=$('tune').hidden=true;calShow();
   say(x.word?'Listen first, then press Record me and say the word once.':'Listen first, then record the sentence. You will see your tune next to the voice.');
 }
-function go(l,s){turn++;player?.pause();stop(true);if(mineUrl)URL.revokeObjectURL(mineUrl);mineUrl=mineA=null;$('both').disabled=true;S.l=(l+L.length)%L.length;S.s=s;save();draw()}
+function go(l,s){turn++;calling=null;player?.pause();stop(true);if(mineUrl)URL.revokeObjectURL(mineUrl);mineUrl=mineA=null;$('both').disabled=true;S.l=(l+L.length)%L.length;S.s=s;save();draw()}
 const step=d=>{const n=items(S.l).length;if(S.s+d>=n)go(S.l+1,0);else if(S.s+d<0){const l=(S.l-1+L.length)%L.length;go(l,items(l).length-1)}else go(S.l,S.s+d)};
 
 async function clip(){const u=`audio/${S.voice}/${it().id}.mp3`;if(!cache.has(u)){const r=await fetch(u);if(!r.ok)throw Error('missing');cache.set(u,URL.createObjectURL(await r.blob()))}return cache.get(u)}
@@ -42,24 +42,33 @@ function play(url,rate=1){player?.pause();const a=player=new Audio(url);a.preser
 async function listen(rate){stop(true);try{return await play(await clip(),rate)}catch{say('The voice could not play. Connect to the internet once so the app can finish saving its voices.');return false}}
 
 // Recording: raw samples, stops by itself after you finish speaking.
+// Setting up the long ah check: four words, said once each, give the app this speaker's own short a and long ah.
+const CAL=['cat','hat','calm','palm'];let calling=null;
+function calShow(){const need=it().type=='ah';$('cal').hidden=!need;if(!need)return;
+  $('calgo').textContent=calling?`Say \u201c${CAL[calling.length]}\u201d`:S.cal?'Set up my voice again':'Set up my voice';
+  $('calmsg').textContent=calling?`Word ${calling.length+1} of 4. Press, then say it once.`:S.cal?'Your voice is set up. Record the word to get a score.':'Four short words, once. Then this lesson can score you.'}
+$('calgo').onclick=()=>{if(rec)return stop();if(!calling){calling=[];say('Say each word clearly, the way you normally would.');return calShow()}record({cal:CAL[calling.length],word:CAL[calling.length]})};
+function calTake(d,sr,w){const A=Coach.analyse(d,sr),M=A&&A.snr>=12&&Coach.vowel(A);if(!M)return say(`I could not measure \u201c${w}\u201d. Say it again, a little louder.`);
+  calling.push(M);if(calling.length<4){say('Got it.');return calShow()}
+  const c=Coach.calibrate(...calling);calling=null;if(c){S.cal=c;save();say('Done. Now press Record me and say the word above.')}else say('Your cat and calm sounded too alike to measure. Try again: short a in cat and hat, a long ah in calm and palm.');calShow()}
 const audio=()=>ctx??=new (window.AudioContext||window.webkitAudioContext)();
 function stop(drop){if(rec){rec.drop=drop;rec.end()}}
-async function record(){
+async function record(alt){
   if(rec)return stop();
-  player?.pause();const me=rec={drop:false,end(){this.drop=true;rec=null}},x=it(),c=audio();let st;
+  player?.pause();const me=rec={drop:false,end(){this.drop=true;rec=null}},x=alt||it(),c=audio(),btn=$(alt?'calgo':'rec');let st;
   try{c.resume();st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
   catch(e){rec=null;return say(e?.name=='NotFoundError'?'No microphone was found.':'The microphone is blocked. Allow it for this page in your browser settings, then try again.')}
   if(rec!==me)return st.getTracks().forEach(t=>t.stop());
   const src=c.createMediaStreamSource(st),n=c.createScriptProcessor(2048,1,1),parts=[];let len=0,noise=1,heard=0,quiet=0,over=false;
   const wait=x.word?.7:1.3,max=x.word?5:14;
-  me.end=()=>{if(over)return;over=true;rec=null;n.disconnect();src.disconnect();st.getTracks().forEach(t=>t.stop());$('rec').textContent='Record me';$('rec').classList.remove('live');
+  me.end=()=>{if(over)return;over=true;rec=null;n.disconnect();src.disconnect();st.getTracks().forEach(t=>t.stop());btn.classList.remove('live');if(alt)calShow();else btn.textContent='Record me';
     if(me.drop)return;const d=new Float32Array(len);let p=0;for(const q of parts){d.set(q,p);p+=q.length}
-    if(!heard)return say('I did not hear you. Move closer to the microphone and try again.');result(d,c.sampleRate,x)};
+    if(!heard)return say('I did not hear you. Move closer to the microphone and try again.');alt?calTake(d,c.sampleRate,alt.cal):result(d,c.sampleRate,x)};
   n.onaudioprocess=e=>{if(over)return;const q=new Float32Array(e.inputBuffer.getChannelData(0));parts.push(q);len+=q.length;let r=0;for(const v of q)r+=v*v;r=Math.sqrt(r/q.length);const t=len/c.sampleRate,dt=q.length/c.sampleRate;
     if(t>.15&&t<.5||r<noise)noise=Math.min(noise,Math.max(r,.0008));
     if(r>Math.max(noise*4,.008)){heard+=dt;quiet=0}else quiet+=dt;
     if(heard>.12&&quiet>wait||t>max||!heard&&t>6)me.end()};
-  src.connect(n);n.connect(c.destination);$('rec').textContent='Stop';$('rec').classList.add('live');say('Listening. Speak now; it stops by itself.');
+  src.connect(n);n.connect(c.destination);btn.textContent='Stop';btn.classList.add('live');say('Listening. Speak now; it stops by itself.');
 }
 function wav(d,sr){const b=new ArrayBuffer(44+d.length*2),v=new DataView(b),w=(p,s)=>[...s].forEach((c,i)=>v.setUint8(p+i,c.charCodeAt(0)));let m=1e-6;for(const q of d)m=Math.max(m,Math.abs(q));
   w(0,'RIFF');v.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,d.length*2,true);
@@ -67,14 +76,14 @@ function wav(d,sr){const b=new ArrayBuffer(44+d.length*2),v=new DataView(b),w=(p
 async function result(d,sr,x){
   const me=++turn;if(mineUrl)URL.revokeObjectURL(mineUrl);mineUrl=URL.createObjectURL(wav(d,sr));$('both').disabled=false;
   mineA=Coach.analyse(d,sr);
-  if(x.word){const j=Coach.judge(x.type,x.word,mineA);$('gauge').hidden=j.score==null;if(j.score!=null){$('gauge').querySelector('i').style.left=100*Math.min(.98,Math.max(.02,j.score))+'%';$('g0').textContent=j.other}say(j.text)}
+  if(x.word){const j=Coach.judge(x.type,x.word,mineA,S.cal);$('gauge').hidden=j.score==null;if(j.score!=null){$('gauge').querySelector('i').style.left=100*Math.min(.98,Math.max(.02,j.score))+'%';$('g0').textContent=j.other}say(j.text)}
   else{let ref=null;try{const b=await audio().decodeAudioData(await(await fetch(await clip())).arrayBuffer());ref=Coach.analyse(b.getChannelData(0),b.sampleRate)}catch{}
     if(me!=turn)return;tune(ref,mineA);say(Coach.tuneText(ref,mineA))}
 }
 function tune(a,b){const el=$('tune');el.hidden=false;const W=el.clientWidth||600,H=120,line=(A,c,w)=>{if(!A)return'';const p=Coach.tune(A);let o='',pen=false;p.forEach((v,i)=>{if(v==null)return pen=false;o+=(pen?'L':'M')+(14+(W-28)*i/(p.length-1)).toFixed(1)+' '+(H/2-Math.max(-9,Math.min(9,v))*5.2).toFixed(1);pen=true});return`<path d="${o}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
   el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.innerHTML=line(a,'var(--red)',9)+line(b,'var(--ink)',4)+`<text x="14" y="18" fill="var(--red)" font-size="14" font-weight="600">The voice</text><text x="94" y="18" fill="var(--ink)" font-size="14" font-weight="600">You</text>`}
 
-$('hear').onclick=()=>listen(1);$('slow').onclick=()=>listen(.7);$('rec').onclick=record;
+$('hear').onclick=()=>listen(1);$('slow').onclick=()=>listen(.7);$('rec').onclick=()=>record();
 $('both').onclick=async()=>{const me=turn;if(await listen(1)&&me==turn&&mineUrl)play(mineUrl).catch(()=>{})};
 $('prev').onclick=()=>step(-1);$('skip').onclick=()=>step(1);
 $('got').onclick=()=>{const d=S.done[S.l]||=[],k=it().id;if(!d.includes(k))d.push(k);if(S.day!=today()){S.day=today();S.n=0}S.n++;step(1)};

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [tools/jval.json, tools/tracks.js, tools/gen.mjs]
+    paths: [tools/jval.json, tools/tracks.js, tools/gen.mjs, tools/accuracy.js]
 permissions:
   contents: write
 jobs:
@@ -25,7 +25,7 @@ jobs:
       - run: node coach.test.js
       - run: npm install --no-audit --no-fund
       - run: node gen.mjs jval.json
-      - run: node tracks.js
+      - run: node tracks.js && node accuracy.js
       - name: Keep the measurements on the data branch
         run: |
           gzip -9 -c tracks.json > /tmp/tracks.json.gz && cd "$(mktemp -d)" && git init -q -b data && cp /tmp/tracks.json.gz .

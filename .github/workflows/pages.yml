@@ -29,7 +29,7 @@ jobs:
       - run: node build.js
       - name: Test offline in Chrome
         run: |
-          ffmpeg -v error -i ../site/audio/george/w-car.mp3 -af "adelay=900,apad=pad_dur=2.5" -ar 48000 -ac 1 mic.wav
+          ffmpeg -v error -i ../site/audio/george/w-water.mp3 -af "adelay=900,apad=pad_dur=2.5" -ar 48000 -ac 1 mic.wav
           npm install --no-save --no-audit --no-fund playwright && npx playwright install --with-deps chromium >/dev/null && node e2e.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

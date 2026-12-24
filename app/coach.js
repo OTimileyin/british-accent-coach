@@ -54,9 +54,25 @@ const word=d=>d>1.5?'rises':d<-1.5?'falls':'stays level';
 function tuneText(ref,me){const r=ending(ref),m=ending(me);if(m==null)return 'I could not follow your tune. Record again somewhere quieter.';
   if(r==null)return 'The thin line is your tune. Press Compare the two to hear both.';const a=word(r),b=word(m);
   return a==b?`Your voice ${b} at the end, like the British voice. Now match the rest of the line.`:`At the end the British voice ${a}, but yours ${b}. Listen once more and copy the ending.`}
-// Word checks are added here once they pass the test on British and American voices.
-const CHECKS={};
-function judge(type,w,A){if(!A||A.snr<12)return{score:null,text:'That was too quiet or too noisy to measure. Try again closer to the microphone.'};
-  const c=CHECKS[type];return c?c(A,w):{score:null,text:'Press Compare the two, and listen for the sound in the tip above.'}}
-root.Coach={analyse,mel,vowel,med,SR,tune,ending,tuneText,judge};
+// --- Word checks. Only those that proved accurate on voices they were not tuned on (see tools/accuracy.js). ---
+// Crisp T: a real T goes quiet and then hisses inside the word; a soft, D-like T stays voiced and smooth.
+function crisp(S){const top=Math.max(...S.map(s=>s.db));let a=S.findIndex(s=>s.db-top>-10),b=S.length-1;while(b>a&&S[b].db-top<=-14)b--;
+  const q=S.slice(a+4,Math.max(a+5,b-4));if(!q.length)return .5;
+  return 1/(1+Math.exp(-(5.152*Math.log1p(Math.max(...q.map(s=>s.hf)))-.635*Math.min(...q.map(s=>s.db-top))/10-6.226)))}
+// Long ah: where the vowel sits between the speaker's own short a (cat, hat) and long ah (calm, palm).
+const middle=M=>M[0].map((_,b)=>(M[1][b]+M[2][b]+M[3][b]+M[4][b])/4),avg=(p,q)=>p.map((v,i)=>(v+q[i])/2);
+function calibrate(cat,hat,calm,palm){if(![cat,hat,calm,palm].every(Boolean))return null;const m=[cat,hat,calm,palm].map(middle),a=avg(m[0],m[1]),b=avg(m[2],m[3]);
+  const far=(p,q)=>Math.hypot(...p.map((v,i)=>v-q[i])),gap=far(a,b),wobble=Math.max(far(m[0],m[1]),far(m[2],m[3]));
+  return gap>12&&gap>wobble*.8?{a:a.map(v=>+v.toFixed(2)),b:b.map(v=>+v.toFixed(2))}:null}
+function place(M,cal){let n=0,d=0;middle(M).forEach((v,i)=>{const g=cal.b[i]-cal.a[i];n+=(v-cal.a[i])*g;d+=g*g});return n/d}
+const T_YES=.85,T_NO=.25,AH_YES=.7,AH_NO=.45,verdict=(x,lo,hi)=>x>hi?1:x<lo?-1:0;
+function judge(type,w,A,cal){
+  const W=w[0].toUpperCase()+w.slice(1),none=text=>({score:null,text});
+  if(!A||A.snr<(type=='t'?18:12)||A.dur<.12)return none('That was too quiet or too noisy to measure. Move closer to the microphone and try again.');
+  if(type=='t'){const p=crisp(A.S),v=verdict(p,T_NO,T_YES);return{score:p,verdict:v,other:'Soft, like a D',text:v>0?`Good. The T in ${w} was crisp.`:v<0?`The T in ${w} came out soft, like a D. Stop the air fully with your tongue, then let it go.`:`Nearly. I could not tell if the T in ${w} was crisp. Make the little puff of air clearer.`}}
+  if(type=='ah'){if(!cal)return none('Set up your voice first, so the app can compare this with your own vowels.');const M=A.x?vowel(A):A.M;if(!M)return none('I could not find the vowel. Say the word a little longer.');
+    const p=place(M,cal),v=verdict(p,AH_NO,AH_YES);return{score:p*.8+.05,verdict:v,other:'Short a, as in cat',text:v>0?'Good. That was a long ah, as in calm.':v<0?`${W} came out with the short a of cat. Drop your jaw and hold it: ah.`:'In between. Open wider and hold the ah longer.'}}
+  return none('Press Compare the two, and listen for the sound in the tip above.')}
+const CHECKED=['t','ah'];
+root.Coach={analyse,mel,vowel,med,SR,tune,ending,tuneText,judge,calibrate,place,CHECKED};
 })(typeof window=='undefined'?globalThis:window);
