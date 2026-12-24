@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [app/**, tools/jobs.js, tools/build.js, tools/gen.mjs, .github/workflows/pages.yml]
+    paths: [app/**, tools/jobs.js, tools/build.js, tools/gen.mjs, tools/e2e.js, .github/workflows/pages.yml]
 permissions: {contents: read, pages: write, id-token: write}
 concurrency: {group: pages, cancel-in-progress: true}
 jobs:
@@ -27,6 +27,10 @@ jobs:
         run: npm install --no-audit --no-fund && node gen.mjs japp.json
       - run: sudo apt-get install -yq ffmpeg >/dev/null
       - run: node build.js
+      - name: Test offline in Chrome
+        run: |
+          ffmpeg -v error -i ../site/audio/george/w-car.mp3 -af "adelay=900,apad=pad_dur=2.5" -ar 48000 -ac 1 mic.wav
+          npm install --no-save --no-audit --no-fund playwright && npx playwright install --with-deps chromium >/dev/null && node e2e.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}

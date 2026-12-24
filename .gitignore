@@ -5,3 +5,5 @@ tools/tracks.json
 site/
 tools/japp.json
 tools/audio/
+tools/mic.wav
+tools/word.png
