@@ -65,7 +65,7 @@ function calibrate(cat,hat,calm,palm){if(![cat,hat,calm,palm].every(Boolean))ret
   const far=(p,q)=>Math.hypot(...p.map((v,i)=>v-q[i])),gap=far(a,b),wobble=Math.max(far(m[0],m[1]),far(m[2],m[3]));
   return gap>12&&gap>wobble*.8?{a:a.map(v=>+v.toFixed(2)),b:b.map(v=>+v.toFixed(2))}:null}
 function place(M,cal){let n=0,d=0;middle(M).forEach((v,i)=>{const g=cal.b[i]-cal.a[i];n+=(v-cal.a[i])*g;d+=g*g});return n/d}
-const T_YES=.85,T_NO=.25,AH_YES=.7,AH_NO=.45,verdict=(x,lo,hi)=>x>hi?1:x<lo?-1:0;
+const T_YES=.8,T_NO=.25,AH_YES=.7,AH_NO=.45,verdict=(x,lo,hi)=>x>hi?1:x<lo?-1:0;
 function judge(type,w,A,cal){
   const W=w[0].toUpperCase()+w.slice(1),none=text=>({score:null,text});
   if(!A||A.snr<(type=='t'?18:12)||A.dur<.12)return none('That was too quiet or too noisy to measure. Move closer to the microphone and try again.');
