@@ -1,0 +1,30 @@
+name: Test recordings
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/jval.json, tools/tracks.js, app/coach.js, .github/workflows/tune.yml]
+permissions:
+  contents: read
+jobs:
+  tracks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: {run: {working-directory: tools}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            tools/model
+            tools/val
+          key: voices-${{ hashFiles('tools/jval.json') }}
+          restore-keys: voices-
+      - run: node coach.test.js
+      - run: npm install --no-audit --no-fund
+      - run: node gen.mjs jval.json
+      - run: node tracks.js
+      - uses: actions/upload-artifact@v4
+        with: {name: tracks, path: tools/tracks.json, retention-days: 7}
