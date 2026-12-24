@@ -2,9 +2,9 @@
 const $=i=>document.getElementById(i),KEY='accent-coach-v1',L=LESSONS;
 const items=l=>[...(WORDS[l]?.list||[]).map(([w,r])=>({word:w,type:WORDS[l].type,raw:`{${w[0].toUpperCase()+w.slice(1)}|${r}}`,id:'w-'+w})),...L[l][3].map((raw,s)=>({raw,id:`s-${l}-${s}`}))];
 items.total=L.reduce((n,_,i)=>n+items(i).length,0)+4;
-let S={l:0,s:0,done:{},day:'',n:0,voice:'emma'};
+let S={l:0,s:0,done:{},day:'',n:0,voice:'isabella'};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
-if(!L[S.l]||!items(S.l)[S.s]){S.l=0;S.s=0}if(!VOICES[S.voice])S.voice='emma';
+if(!L[S.l]||!items(S.l)[S.s]){S.l=0;S.s=0}if(!VOICES[S.voice])S.voice='isabella';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const it=()=>items(S.l)[S.s],say=t=>$('msg').textContent=t;

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [tools/jval.json, tools/tracks.js]
+    paths: [tools/jval.json, tools/tracks.js, tools/gen.mjs]
 permissions:
   contents: write
 jobs:
@@ -19,16 +19,13 @@ jobs:
         with:
           path: |
             tools/model
-            tools/val
-          key: voices-${{ hashFiles('tools/jval.json') }}
-          restore-keys: voices-
+            tools/val2
+          key: rp-${{ hashFiles('tools/jval.json','tools/gen.mjs') }}
+          restore-keys: rp-
       - run: node coach.test.js
       - run: npm install --no-audit --no-fund
       - run: node gen.mjs jval.json
       - run: node tracks.js
-      - name: Show how the British voices were told to say each word
-        run: |
-          node --input-type=module -e 'import {phonemize} from "phonemizer";for(const w of "bath glass ask last laugh class path car bird water hot go".split(" "))console.log(w,(await phonemize(w,"en")).join(""),"|",(await phonemize(w,"en-us")).join(""))'
       - name: Keep the measurements on the data branch
         run: |
           gzip -9 -c tracks.json > /tmp/tracks.json.gz && cd "$(mktemp -d)" && git init -q -b data && cp /tmp/tracks.json.gz .

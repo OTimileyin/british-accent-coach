@@ -1,6 +1,6 @@
 node_modules/
 tools/model/
-tools/val/
+tools/val2/
 tools/tracks.json
 site/
 tools/japp.json

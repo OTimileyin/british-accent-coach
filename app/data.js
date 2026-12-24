@@ -22,6 +22,6 @@ root.WORDS={
 3:{type:"t",list:[["water","WAW-tuh"],["better","BET-tuh"],["butter","BUT-tuh"],["city","SIT-tee"],["letter","LET-tuh"],["little","LIT-tuhl"],["bottle","BOT-tuhl"]]},
 5:{type:"oh",list:[["go","guh-oo"],["boat","buh-oot"],["home","huh-oom"],["road","ruh-ood"],["no","nuh-oo"]]}
 };
-root.VOICES={emma:"bf_emma",george:"bm_george"};
+root.VOICES={isabella:"bf_isabella",george:"bm_george"};
 root.plain=t=>t.replace(/\{([^|}]+)\|[^}]*\}/g,"$1");
 })(typeof window=="undefined"?globalThis:window);

@@ -19,7 +19,7 @@ jobs:
       - run: node coach.test.js && node jobs.js
       - id: clips
         uses: actions/cache@v4
-        with: {path: tools/audio, key: "clips-${{ hashFiles('tools/japp.json') }}"}
+        with: {path: tools/audio, key: "clips-${{ hashFiles('tools/japp.json','tools/gen.mjs') }}"}
       - if: steps.clips.outputs.cache-hit != 'true'
         uses: actions/cache@v4
         with: {path: tools/model, key: model-q8}
