@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: [tools/jval.json, tools/tracks.js]
 permissions:
-  contents: read
+  contents: write
 jobs:
   tracks:
     runs-on: ubuntu-latest
@@ -26,5 +26,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: node gen.mjs jval.json
       - run: node tracks.js
-      - uses: actions/upload-artifact@v4
-        with: {name: tracks, path: tools/tracks.json, retention-days: 7}
+      - name: Keep the measurements on the data branch
+        run: |
+          gzip -9 -c tracks.json > /tmp/tracks.json.gz && cd "$(mktemp -d)" && git init -q -b data && cp /tmp/tracks.json.gz .
+          git config user.name OTimileyin && git config user.email 279148355+OTimileyin@users.noreply.github.com
+          git add . && git commit -qm "data: measurements of the test recordings"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data

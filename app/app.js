@@ -1,6 +1,7 @@
 {
 const $=i=>document.getElementById(i),KEY='accent-coach-v1',L=LESSONS;
 const items=l=>[...(WORDS[l]?.list||[]).map(([w,r])=>({word:w,type:WORDS[l].type,raw:`{${w[0].toUpperCase()+w.slice(1)}|${r}}`,id:'w-'+w})),...L[l][3].map((raw,s)=>({raw,id:`s-${l}-${s}`}))];
+items.total=L.reduce((n,_,i)=>n+items(i).length,0)+4;
 let S={l:0,s:0,done:{},day:'',n:0,voice:'emma'};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 if(!L[S.l]||!items(S.l)[S.s]){S.l=0;S.s=0}if(!VOICES[S.voice])S.voice='emma';
@@ -82,7 +83,14 @@ $('voice').value=S.voice;$('voice').onchange=()=>{S.voice=$('voice').value;go(S.
 draw();
 let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false});
 $('install').onclick=()=>{ask?.prompt();$('install').hidden=true};
-if('serviceWorker'in navigator){const ok=()=>$('off').textContent='Ready. Everything, including both voices, now works without internet.';
-  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(ok,()=>$('off').textContent='Saving for offline use did not finish. Reload this page while you have internet.')}
+if('serviceWorker'in navigator){let done=false;const off=t=>$('off').textContent=t,finish=()=>{done=true;off('Ready. Everything, including both voices, now works without internet.')};
+  const saved=async()=>{let n=0;for(const k of await caches.keys())n=Math.max(n,(await(await caches.open(k)).keys()).length);return n};
+  (async()=>{for(let i=0;!done&&i<40;i++){try{const r=await navigator.serviceWorker.register('sw.js'),w=r.installing||r.waiting;
+      if(r.active)return finish();
+      if(w)await new Promise(ok=>w.addEventListener('statechange',()=>['activated','redundant'].includes(w.state)&&ok()));
+      if((await navigator.serviceWorker.getRegistration())?.active)return finish()}catch{}
+      if(!done){off('The connection dropped. Trying again…');await new Promise(r=>setTimeout(r,4000))}}
+    if(!done)off('Saving for offline use did not finish. Reload this page while you have internet; it continues where it stopped.')})();
+  (async()=>{while(!done){await new Promise(r=>setTimeout(r,1500));const n=await saved().catch(()=>0);if(!done&&n)off(`Saving for offline use: ${n} of about ${2*items.total} files. Keep this page open.`)}})()}
 else $('off').textContent='This browser cannot save the app for offline use. Try Chrome, Edge or Safari.';
 }
