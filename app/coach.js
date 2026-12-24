@@ -34,5 +34,20 @@ function analyse(raw,sr){
   const S=F.slice(a,b+1);S.forEach(f=>{f.f0=f.db>peak-30?pitch(x,f.c):0;f.v=f.f0>0});
   S.forEach(f=>{if(f.v&&f.db>peak-22){f.F=formants(x.subarray(f.c-(N>>1),f.c+(N>>1)),12)}});
   return{S,peak,floor,dur:S.length*.005,snr:peak-floor}}
-root.Coach={analyse,med,SR};
+// Pitch in semitones around the speaker's own middle, at n even points. null where there is no voice.
+function tune(A,n=120){if(!A)return[];const v=A.S.map(s=>s.f0>0?s.f0:null),m=med(v);if(!m)return[];
+  const a=v.findIndex(x=>x),b=v.length-1-[...v].reverse().findIndex(x=>x),st=v.map(x=>x?12*Math.log2(x/m):null);
+  const near=i=>{const w=st.slice(Math.max(a,i-4),Math.min(b,i+4)+1).filter(x=>x!=null&&Math.abs(x)<11);return w.length>3?med(w):null};
+  return Array.from({length:n},(_,i)=>near(Math.round(a+(b-a)*i/(n-1))))}
+// How far the voice moves over the last stretch of the sentence, in semitones. Positive is up.
+function ending(A){const t=tune(A).filter(x=>x!=null);if(t.length<40)return null;return med(t.slice(-6))-med(t.slice(-26,-14))}
+const word=d=>d>1.5?'rises':d<-1.5?'falls':'stays level';
+function tuneText(ref,me){const r=ending(ref),m=ending(me);if(m==null)return 'I could not follow your tune. Record again somewhere quieter.';
+  if(r==null)return 'The thin line is your tune. Press Compare the two to hear both.';const a=word(r),b=word(m);
+  return a==b?`Your voice ${b} at the end, like the British voice. Now match the rest of the line.`:`At the end the British voice ${a}, but yours ${b}. Listen once more and copy the ending.`}
+// Word checks are added here once they pass the test on British and American voices.
+const CHECKS={};
+function judge(type,w,A){if(!A||A.snr<12)return{score:null,text:'That was too quiet or too noisy to measure. Try again closer to the microphone.'};
+  const c=CHECKS[type];return c?c(A,w):{score:null,text:'Press Compare the two, and listen for the sound in the tip above.'}}
+root.Coach={analyse,med,SR,tune,ending,tuneText,judge};
 })(typeof window=='undefined'?globalThis:window);

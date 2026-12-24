@@ -1,0 +1,34 @@
+name: Build and publish
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [app/**, tools/jobs.js, tools/build.js, tools/gen.mjs, .github/workflows/pages.yml]
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: pages, cancel-in-progress: true}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: {name: github-pages, url: '${{ steps.d.outputs.page_url }}'}
+    defaults: {run: {working-directory: tools}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node coach.test.js && node jobs.js
+      - id: clips
+        uses: actions/cache@v4
+        with: {path: tools/audio, key: "clips-${{ hashFiles('tools/japp.json') }}"}
+      - if: steps.clips.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with: {path: tools/model, key: model-q8}
+      - if: steps.clips.outputs.cache-hit != 'true'
+        run: npm install --no-audit --no-fund && node gen.mjs japp.json
+      - run: sudo apt-get install -yq ffmpeg >/dev/null
+      - run: node build.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - id: d
+        uses: actions/deploy-pages@v4

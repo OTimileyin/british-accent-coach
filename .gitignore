@@ -3,3 +3,5 @@ tools/model/
 tools/val/
 tools/tracks.json
 site/
+tools/japp.json
+tools/audio/

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>British accent coach</title>
+<meta name="description" content="Practise a British accent offline. Listen, speak, and get your sounds measured on your own device.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffb3c1"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0a17);--ink:light-dark(#35091f,#ffe9ee);--field:light-dark(#ffb3c1,#5a1236);--soft:light-dark(#ffe3e8,#34102a);--red:light-dark(#c4112f,#ff7d92);--btn:light-dark(#35091f,#ffe9ee);--onbtn:light-dark(#fff,#35091f);--mut:light-dark(#6e3a52,#dba9ba)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(24px,3.4vw,34px)}h2{font-size:clamp(30px,5vw,46px)}h3{font-size:22px}
+p{margin:0;max-width:62ch}
+.band{padding:clamp(20px,3.4vw,44px) max(5vw,16px)}.band>*{max-width:1160px;margin-inline:auto}
+.field{background:var(--field)}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:baseline;margin-bottom:22px!important}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:center}
+.top p{margin-top:12px}
+#mouth{width:100%;max-height:230px;display:block}
+#line{font:700 clamp(27px,4.6vw,44px)/1.25 system-ui,sans-serif;margin:26px auto 20px;display:flex;flex-wrap:wrap;gap:6px .32em;align-items:flex-start}
+#line span{display:inline-block}#line small{display:block;font:600 16px/1.2 system-ui,sans-serif;color:var(--red);min-height:20px}
+#line .miss{text-decoration:underline wavy var(--red) 3px;text-underline-offset:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select,input{font:600 16px/1.2 system-ui,sans-serif;min-height:46px;border-radius:12px;border:2px solid var(--btn);padding:10px 16px;background:transparent;color:var(--ink)}
+button{cursor:pointer}button.main{background:var(--btn);color:var(--onbtn)}button:disabled{opacity:.45;cursor:default}
+select option{background:var(--bg);color:var(--ink)}
+button.live{background:#c4112f;border-color:#c4112f;color:#fff}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+#msg{min-height:52px;margin-top:14px}
+nav{margin-top:8px!important;justify-content:space-between}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:18px}
+#list button{text-align:start;border:0;background:var(--soft);display:grid;gap:8px;min-height:84px;align-content:space-between}
+#list button[aria-current=true]{background:var(--field)}
+.bar{height:8px;border-radius:4px;background:var(--bg);overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+#gauge{margin:14px auto 0}#gauge .t{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--bg),var(--red))}#gauge .t i{position:absolute;top:-5px;width:8px;height:24px;margin-left:-4px;border-radius:4px;background:var(--btn);outline:2px solid var(--field)}#gauge div:last-child{display:flex;justify-content:space-between;font-size:15px;margin-top:8px}
+#tune{width:100%;height:120px;display:block;background:var(--bg);border-radius:12px;margin-top:14px!important}[hidden]{display:none!important}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+ol{margin:12px 0 0;padding-left:1.2em}li{margin-bottom:8px}
+#own{width:100%;margin:12px 0}
+.mut{color:var(--mut);font-size:15px}
+@media(max-width:640px){.top,.two{grid-template-columns:minmax(0,1fr)}.top svg{order:-1}#mouth{max-height:150px}}
+</style></head><body>
+<section class="band field">
+<header><h1>British accent coach</h1><p id="today" role="status"></p></header>
+<div class="top"><div><h2 id="name"></h2><p id="tip"></p></div><svg id="mouth" viewBox="0 0 320 200" role="img" aria-label="Mouth shape for this sound"></svg></div>
+<div id="line"></div>
+<div class="row"><button id="hear" class="main">Listen</button><button id="slow">Listen slowly</button><button id="rec">Record me</button><button id="both" disabled>Compare the two</button></div>
+<div id="gauge" hidden><div class="t"><i></i></div><div><span id="g0"></span><span>British</span></div></div>
+<svg id="tune" hidden role="img" aria-label="The tune of the voice and of your recording"></svg>
+<p id="msg" role="status"></p>
+<div class="row"><button id="prev">Previous</button><button id="got" class="main">Got it, next</button><button id="skip">Skip</button><span id="pos" class="mut"></span></div>
+</section>
+<section class="band"><h2>Lessons</h2><div id="list"></div></section>
+<section class="band" style="background:var(--soft)"><div class="two">
+<div><h3>Use it without internet</h3><p id="off" role="status" style="margin-top:12px">Getting the voices ready for offline use…</p>
+<button id="install" hidden style="margin-top:12px">Install the app</button>
+<ol><li>Android, or Chrome and Edge on a laptop: open the browser menu and choose Install app or Add to home screen.</li><li>iPhone: open this page in Safari, tap Share, then Add to Home Screen.</li></ol></div>
+<div><h3>Voice</h3><label for="voice" class="mut">Both are British</label><br><select id="voice"><option value="emma">Emma</option><option value="george">George</option></select>
+<h3 style="margin-top:22px">Ten minutes a day</h3><ol><li>Listen twice before you speak.</li><li>Record the word, read the result, fix one thing.</li><li>Move on to the sentences and copy the tune.</li></ol></div>
+</div></section>
+<section class="band"><p class="mut">The app measures a few sounds that set British speech apart: it is a coach for those sounds, not an examiner of your whole accent. It was tuned on computer voices, so trust your ear when the two disagree, and practise somewhere quiet. It does not check that you said the right word. Recordings are never saved or sent: they stay in memory until you move on. Progress is kept on this device only.</p></section>
+<script src="data.js"></script><script src="coach.js"></script><script src="app.js"></script></body></html>
