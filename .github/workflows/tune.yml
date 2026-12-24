@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [tools/jval.json, tools/tracks.js, app/coach.js, .github/workflows/tune.yml]
+    paths: [tools/jval.json, tools/tracks.js]
 permissions:
   contents: read
 jobs:
